@@ -48,9 +48,14 @@ export const MUSCLE_CATEGORIES: MuscleCategoryInfo[] = [
   },
 ]
 
+function normalizeMuscle(m: string): string {
+  return m.trim().toLowerCase().replace(/[\s-]+/g, '_')
+}
+
 export function getPrimaryCategoryForExercise(exercise: Exercise): MuscleCategoryInfo {
+  const normalizedPrimary = exercise.primaryMuscles.map(normalizeMuscle)
   for (const cat of MUSCLE_CATEGORIES) {
-    if (exercise.primaryMuscles.some((m) => cat.muscles.includes(m))) {
+    if (normalizedPrimary.some((m) => cat.muscles.includes(m as MuscleGroupId))) {
       return cat
     }
   }
@@ -63,8 +68,6 @@ export function exerciseBelongsToCategory(
 ): boolean {
   const cat = MUSCLE_CATEGORIES.find((c) => c.id === categoryId)
   if (!cat) return false
-  return (
-    exercise.primaryMuscles.some((m) => cat.muscles.includes(m)) ||
-    exercise.secondaryMuscles.some((m) => cat.muscles.includes(m))
-  )
+  const normalizedPrimary = exercise.primaryMuscles.map(normalizeMuscle)
+  return normalizedPrimary.some((m) => cat.muscles.includes(m as MuscleGroupId))
 }
