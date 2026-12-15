@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { X, AlertTriangle, CheckCircle2, RefreshCw, Info, ExternalLink, WifiOff } from 'lucide-react'
 import type { EquipmentEnvironment, Exercise } from '../types/exercise'
 import { findSubstitutions } from '../utils/substitutions'
+import { getPrimaryCategoryForExercise } from '../utils/muscleCategories'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 
 interface ExerciseDetailModalProps {
@@ -71,16 +72,14 @@ export function ExerciseDetailModal({
         <div className="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
           <p className="text-slate-600 dark:text-slate-300">{exercise.shortDescription}</p>
 
-          {/* Local Start / Finish Illustration (Offline-Ready) */}
-          {exercise.illustrationPath && (
-            <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950">
-              <img
-                src={exercise.illustrationPath}
-                alt={`${exercise.name} start and finish positions`}
-                className="w-full h-auto block"
-              />
-            </div>
-          )}
+          {/* Anatomical Muscle Visual (Offline-Ready) */}
+          <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-950 flex justify-center">
+            <img
+              src={getPrimaryCategoryForExercise(exercise).imagePath}
+              alt={`${exercise.name} targeted muscles`}
+              className="w-full max-h-56 object-contain block"
+            />
+          </div>
 
           {/* Muscles & Metadata */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

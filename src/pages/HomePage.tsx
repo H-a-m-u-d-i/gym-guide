@@ -1,16 +1,32 @@
 import { useEffect, useState } from 'react'
-import { Play, Calendar, Dumbbell, TrendingUp, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  Play,
+  Calendar,
+  Dumbbell,
+  TrendingUp,
+  RotateCcw,
+  Trash2,
+  CheckCircle2,
+  Eye,
+  RefreshCw,
+} from 'lucide-react'
 import type { NavTab } from '../components/Layout'
 import {
   db,
   discardActiveSession,
   getRecoverableSession,
+  getWorkoutHistory,
   getWorkoutPlans,
   seedExercisesIfNeeded,
   startWorkoutSession,
 } from '../db/database'
-import type { ActiveSessionRecord, Exercise } from '../types/exercise'
+import type {
+  ActiveSessionRecord,
+  CompletedSessionRecord,
+  Exercise,
+} from '../types/exercise'
 import type { WorkoutDay, WorkoutPlan } from '../types/planner'
+import { SessionDetailModal } from '../components/SessionDetailModal'
 
 interface HomePageProps {
   onNavigate: (tab: NavTab) => void
@@ -22,22 +38,26 @@ const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 export function HomePage({ onNavigate, onStartOrResumeWorkout }: HomePageProps) {
   const [activePlan, setActivePlan] = useState<WorkoutPlan | null>(null)
   const [recoverable, setRecoverable] = useState<ActiveSessionRecord | null>(null)
+  const [history, setHistory] = useState<CompletedSessionRecord[]>([])
   const [exercisesMap, setExercisesMap] = useState<Map<string, Exercise>>(new Map())
+  const [viewingCompleted, setViewingCompleted] = useState<CompletedSessionRecord | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const loadDashboard = async () => {
     setError(null)
     try {
       await seedExercisesIfNeeded()
-      const [plans, rec, allExercises] = await Promise.all([
+      const [plans, rec, allExercises, loadedHistory] = await Promise.all([
         getWorkoutPlans(),
         getRecoverableSession(),
         db.exercises.toArray(),
+        getWorkoutHistory(),
       ])
       const active = plans.find((p) => p.isActive) ?? plans[0] ?? null
       setActivePlan(active)
       setRecoverable(rec ?? null)
       setExercisesMap(new Map(allExercises.map((e) => [e.id, e])))
+      setHistory(loadedHistory)
     } catch {
       setError('Failed to load local dashboard data.')
     }
@@ -132,28 +152,72 @@ export function HomePage({ onNavigate, onStartOrResumeWorkout }: HomePageProps) 
           </h2>
           <p className="text-sm text-emerald-50/90 mt-1">
             {activePlan
-              ? `${activePlan.splitType} · Select a training day below to start.`
+              ? `${activePlan.splitType} · Select a training day below to start, view summary, or repeat.`
               : 'Create a workout plan in Plans to start logging offline workouts.'}
           </p>
         </div>
 
         {activePlan ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {activePlan.days.map((day) => (
-              <button
-                key={day.id}
-                onClick={() => handleStartDay(day)}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/15 hover:bg-white/25 transition-colors text-left cursor-pointer"
-              >
-                <div>
-                  <div className="font-semibold text-sm">{day.name}</div>
-                  <div className="text-xs text-emerald-50/80">
-                    {day.exercises.length} {day.exercises.length === 1 ? 'exercise' : 'exercises'}
+            {activePlan.days.map((day) => {
+              const latestCompleted = history.find(
+                (h) => h.planId === activePlan.id && h.dayName === day.name
+              )
+
+              if (latestCompleted) {
+                return (
+                  <div
+                    key={day.id}
+                    className="p-3.5 rounded-xl bg-white/15 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-sm">{day.name}</div>
+                        <div className="text-xs text-emerald-50/80">
+                          {day.exercises.length} {day.exercises.length === 1 ? 'exercise' : 'exercises'}
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/25 text-[11px] font-semibold">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Completed
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setViewingCompleted(latestCompleted)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-medium cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        View Summary
+                      </button>
+                      <button
+                        onClick={() => handleStartDay(day)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-white text-emerald-700 hover:bg-emerald-50 text-xs font-semibold cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        Repeat
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <Play className="w-4 h-4 fill-current shrink-0" />
-              </button>
-            ))}
+                )
+              }
+
+              return (
+                <button
+                  key={day.id}
+                  onClick={() => handleStartDay(day)}
+                  className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white/15 hover:bg-white/25 transition-colors text-left cursor-pointer"
+                >
+                  <div>
+                    <div className="font-semibold text-sm">{day.name}</div>
+                    <div className="text-xs text-emerald-50/80">
+                      {day.exercises.length} {day.exercises.length === 1 ? 'exercise' : 'exercises'}
+                    </div>
+                  </div>
+                  <Play className="w-4 h-4 fill-current shrink-0" />
+                </button>
+              )
+            })}
           </div>
         ) : (
           <div className="flex flex-wrap gap-3">
@@ -228,6 +292,13 @@ export function HomePage({ onNavigate, onStartOrResumeWorkout }: HomePageProps) 
           </p>
         </button>
       </section>
+
+      {viewingCompleted && (
+        <SessionDetailModal
+          session={viewingCompleted}
+          onClose={() => setViewingCompleted(null)}
+        />
+      )}
     </div>
   )
 }

@@ -243,4 +243,54 @@ describe('Phase 5: Offline Workout Execution & Atomic Completion', () => {
     expect(completed.exercises[0].sets[0].reps).toBe(14)
     expect(completed.exercises[0].sets[0].isCompleted).toBe(true)
   })
+
+  it('repeating a completed workout creates a new session without modifying the previous completed session or deactivating the plan', async () => {
+    const plan: WorkoutPlan = {
+      id: 'plan-repeat',
+      name: 'Upper / Lower',
+      splitType: 'Upper / Lower',
+      days: [
+        {
+          id: 'day-1',
+          name: 'Day 1',
+          exercises: [
+            { id: 'pe-1', exerciseId: 'push-up', targetSets: 2, targetReps: '10', restSeconds: 60 },
+          ],
+        },
+        {
+          id: 'day-2',
+          name: 'Day 2',
+          exercises: [
+            { id: 'pe-2', exerciseId: 'goblet-squat', targetSets: 2, targetReps: '10', restSeconds: 60 },
+          ],
+        },
+      ],
+      isActive: true,
+      revision: 1,
+      baseRevision: 1,
+      updatedAt: new Date().toISOString(),
+    }
+    await saveWorkoutPlan(plan, testDb)
+    const allEx = await testDb.exercises.toArray()
+    const exMap = new Map(allEx.map((e) => [e.id, e]))
+
+    // Complete Day 1
+    const firstSession = await startWorkoutSession(plan, plan.days[0], exMap, testDb)
+    const firstCompleted = await completeWorkoutSession(firstSession.id, testDb)
+
+    // Plan remains active and Day 2 remains available
+    const plansAfter = await getWorkoutPlans(testDb)
+    expect(plansAfter[0].isActive).toBe(true)
+    expect(plansAfter[0].days).toHaveLength(2)
+
+    // Repeat Day 1 -> new session ID, original completed session untouched
+    const repeatedSession = await startWorkoutSession(plan, plan.days[0], exMap, testDb)
+    expect(repeatedSession.id).not.toBe(firstCompleted.id)
+    expect(repeatedSession.status).toBe('in_progress')
+
+    const history = await getWorkoutHistory(testDb)
+    expect(history).toHaveLength(1)
+    expect(history[0].id).toBe(firstCompleted.id)
+    expect(history[0].completedAt).toBe(firstCompleted.completedAt)
+  })
 })

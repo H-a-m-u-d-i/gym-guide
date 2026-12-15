@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Search, Dumbbell, User } from 'lucide-react'
+import { Search, ArrowLeft, User, ChevronRight } from 'lucide-react'
 import { db, seedExercisesIfNeeded } from '../db/database'
 import type { EquipmentEnvironment, Exercise, MovementPattern } from '../types/exercise'
 import { isExerciseCompatibleWithEnvironment } from '../utils/substitutions'
+import {
+  exerciseBelongsToCategory,
+  getPrimaryCategoryForExercise,
+  MUSCLE_CATEGORIES,
+  type MuscleCategoryId,
+} from '../utils/muscleCategories'
 import { ExerciseDetailModal } from '../components/ExerciseDetailModal'
 import { MuscleReferenceModal } from '../components/MuscleReferenceModal'
 
@@ -30,6 +36,7 @@ export function ExercisesPage() {
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [selectedCategory, setSelectedCategory] = useState<MuscleCategoryId | null>(null)
   const [search, setSearch] = useState('')
   const [environment, setEnvironment] = useState<EquipmentEnvironment>('FullGym')
   const [pattern, setPattern] = useState<'All' | MovementPattern>('All')
@@ -56,9 +63,29 @@ export function ExercisesPage() {
     loadExercises()
   }, [])
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<MuscleCategoryId, number> = {
+      chest: 0,
+      back: 0,
+      shoulders: 0,
+      arms: 0,
+      legs: 0,
+      core: 0,
+    }
+    for (const cat of MUSCLE_CATEGORIES) {
+      counts[cat.id] = exercises.filter((ex) => exerciseBelongsToCategory(ex, cat.id)).length
+    }
+    return counts
+  }, [exercises])
+
+  const activeCategoryInfo = selectedCategory
+    ? MUSCLE_CATEGORIES.find((c) => c.id === selectedCategory) ?? null
+    : null
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return exercises.filter((ex) => {
+      if (selectedCategory && !exerciseBelongsToCategory(ex, selectedCategory)) return false
       if (!isExerciseCompatibleWithEnvironment(ex, environment)) return false
       if (pattern !== 'All' && ex.movementPattern !== pattern) return false
       if (!q) return true
@@ -68,17 +95,35 @@ export function ExercisesPage() {
         ex.movementPattern.toLowerCase().includes(q)
       )
     })
-  }, [exercises, search, environment, pattern])
+  }, [exercises, selectedCategory, search, environment, pattern])
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Exercise Library</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Offline-first database ({exercises.length} exercises cached locally).
+          {activeCategoryInfo ? (
+            <button
+              onClick={() => {
+                setSelectedCategory(null)
+                setSearch('')
+                setPattern('All')
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline mb-1 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              All Muscle Groups
+            </button>
+          ) : null}
+          <h1 className="text-2xl font-bold tracking-tight">
+            {activeCategoryInfo ? activeCategoryInfo.name : 'Exercise Library'}
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            {activeCategoryInfo
+              ? `${filtered.length} ${filtered.length === 1 ? 'exercise' : 'exercises'} targeting ${activeCategoryInfo.name.toLowerCase()}`
+              : `${exercises.length} offline-ready exercises organized by muscle group.`}
           </p>
         </div>
+
         <button
           onClick={() => setShowMuscleRef(true)}
           className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium hover:border-emerald-500/50 transition-colors cursor-pointer"
@@ -88,53 +133,6 @@ export function ExercisesPage() {
         </button>
       </div>
 
-      {/* Search & Filters */}
-      <div className="space-y-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by exercise, muscle (e.g. chest, lats), or pattern..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {ENVIRONMENTS.map(({ id, label }) => (
-            <button
-              key={id}
-              onClick={() => setEnvironment(id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                environment === id
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {PATTERNS.map((p) => (
-            <button
-              key={p}
-              onClick={() => setPattern(p)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                pattern === p
-                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Exercise List */}
       {loading ? (
         <div className="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">
           Loading local exercise library...
@@ -149,43 +147,135 @@ export function ExercisesPage() {
             Retry
           </button>
         </div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-          No exercises match your current filters.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {filtered.map((ex) => (
+      ) : !activeCategoryInfo ? (
+        /* Muscle-Group Category Landing Grid */
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {MUSCLE_CATEGORIES.map((cat) => (
             <button
-              key={ex.id}
-              onClick={() => setSelectedExercise(ex)}
-              className="text-left rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 hover:border-emerald-500/50 transition-colors cursor-pointer flex flex-col justify-between gap-3"
+              key={cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              className="group text-left rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden hover:border-emerald-500/60 transition-colors cursor-pointer flex flex-col"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-semibold text-base leading-snug">{ex.name}</h2>
-                  <Dumbbell className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
-                  {ex.shortDescription}
-                </p>
+              <div className="aspect-[4/3] w-full bg-slate-950 overflow-hidden">
+                <img
+                  src={cat.imagePath}
+                  alt={`${cat.name} anatomy`}
+                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"
+                />
               </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[11px] font-medium capitalize">
-                  {ex.primaryMuscles.join(', ').replace(/_/g, ' ')}
-                </span>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium">
-                  {ex.requiredEquipment.join(', ')}
-                </span>
-                {ex.singleDumbbellCompatible && (
-                  <span className="px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-400 text-[11px] font-medium">
-                    1-DB Ready
-                  </span>
-                )}
+              <div className="p-3.5 flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-bold text-base">{cat.name}</h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {categoryCounts[cat.id]} exercises
+                  </p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
               </div>
             </button>
           ))}
+        </div>
+      ) : (
+        /* Selected Category View */
+        <div className="space-y-4">
+          {/* Category Header Banner */}
+          <div className="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center gap-4 p-3">
+            <img
+              src={activeCategoryInfo.imagePath}
+              alt={`${activeCategoryInfo.name} anatomy`}
+              className="w-20 h-20 rounded-xl object-cover shrink-0"
+            />
+            <div className="text-white">
+              <div className="text-xs text-emerald-400 font-semibold uppercase tracking-wide">
+                Muscle Group
+              </div>
+              <div className="text-lg font-bold">{activeCategoryInfo.name}</div>
+              <div className="text-xs text-slate-400">
+                {categoryCounts[activeCategoryInfo.id]} total exercises in catalog
+              </div>
+            </div>
+          </div>
+
+          {/* Search & Filters */}
+          <div className="space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={`Search ${activeCategoryInfo.name.toLowerCase()} exercises...`}
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {ENVIRONMENTS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  onClick={() => setEnvironment(id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                    environment === id
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {PATTERNS.map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setPattern(p)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    pattern === p
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Exercise Cards */}
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              No exercises match your current filters.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {filtered.map((ex) => {
+                const primaryCat = getPrimaryCategoryForExercise(ex)
+                return (
+                  <button
+                    key={ex.id}
+                    onClick={() => setSelectedExercise(ex)}
+                    className="text-left rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-emerald-500/50 transition-colors cursor-pointer flex items-center gap-3.5"
+                  >
+                    <img
+                      src={primaryCat.imagePath}
+                      alt={ex.name}
+                      className="w-16 h-16 rounded-xl object-cover bg-slate-950 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h2 className="font-semibold text-sm leading-snug truncate">{ex.name}</h2>
+                      <p className="text-xs text-emerald-700 dark:text-emerald-400 capitalize mt-0.5 truncate">
+                        {ex.primaryMuscles.join(', ').replace(/_/g, ' ')}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                        {ex.requiredEquipment.join(', ')} · {ex.category}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 
