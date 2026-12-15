@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.revision is int
+        && request.resource.data.revision == 1;
+      allow update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && resource.data.uid == uid
+        && request.resource.data.revision is int
+        && request.resource.data.revision == resource.data.revision + 1;
+      allow delete: if isOwner(uid); // Owner-authorized for account deletion
+
+      match /workoutPlans/{planId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.id == planId
+          && request.resource.data.revision is int
+          && request.resource.data.revision == 1
+          && (!('deleted' in request.resource.data) || request.resource.data.deleted is bool);
+        allow update: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && resource.data.uid == uid
+          && request.resource.data.id == planId
+          && request.resource.data.revision is int
+          && request.resource.data.revision == resource.data.revision + 1
+          && (resource.data.deleted != true || request.resource.data.deleted == true);
+        allow delete: if isOwner(uid); // Owner-authorized for account deletion
+      }
+
+      match /workoutHistory/{sessionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.id == sessionId;
+        allow update: if false; // Immutable after creation
+        allow delete: if isOwner(uid); // Owner-authorized only for account-deletion workflow
+      }
+
+      match /sessionCorrections/{correctionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.id == correctionId;
+        allow update: if false; // Immutable after creation
+        allow delete: if isOwner(uid); // Owner-authorized only for account-deletion workflow
+      }
+
+      match /syncMetadata/{docId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && request.resource.data.uid == uid;
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}
