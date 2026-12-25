@@ -8,6 +8,7 @@ import { ExercisesPage } from './pages/ExercisesPage'
 import { ProgressPage } from './pages/ProgressPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { WorkoutExecutionView } from './components/WorkoutExecutionView'
+import { UpdatePrompt } from './components/UpdatePrompt'
 import type { ActiveSessionRecord } from './types/exercise'
 
 export function App() {
@@ -37,6 +38,7 @@ export function App() {
             {activeTab === 'profile' && <ProfilePage />}
           </>
         )}
+        <UpdatePrompt />
         </Layout>
       </AuthProvider>
     </ThemeProvider>

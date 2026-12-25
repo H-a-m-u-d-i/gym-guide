@@ -34,17 +34,29 @@ export function isExerciseCompatibleWithEnvironment(
   const hasAllRequired = exercise.requiredEquipment.every((eq) => allowed.includes(eq))
   if (!hasAllRequired) return false
 
+  const isBodyweight =
+    exercise.requiredEquipment.length > 0 &&
+    exercise.requiredEquipment.every((eq) => eq === 'None')
+
   if (env === 'Bodyweight') {
-    return exercise.equipmentQuantity.min === 0
+    return isBodyweight && exercise.equipmentQuantity.min === 0
   }
 
   if (env === 'SingleDumbbell') {
-    const isBodyweight = exercise.requiredEquipment.every((eq) => eq === 'None')
-    return isBodyweight || (exercise.singleDumbbellCompatible && exercise.equipmentQuantity.min <= 1)
+    return (
+      !isBodyweight &&
+      exercise.requiredEquipment.includes('Dumbbell') &&
+      exercise.singleDumbbellCompatible &&
+      exercise.equipmentQuantity.min === 1
+    )
   }
 
   if (env === 'PairOfDumbbells') {
-    return exercise.equipmentQuantity.min <= 2
+    return (
+      !isBodyweight &&
+      exercise.requiredEquipment.includes('Dumbbell') &&
+      exercise.equipmentQuantity.min === 2
+    )
   }
 
   return true

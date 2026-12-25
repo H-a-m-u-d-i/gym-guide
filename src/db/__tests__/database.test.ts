@@ -36,7 +36,7 @@ describe('GymGuideDB (Dexie.js Local-First Foundation)', () => {
     await seedExercisesIfNeeded(testDb)
 
     // User customizes an existing exercise
-    const pushUp = await testDb.exercises.get('push-up')
+    const pushUp = await testDb.exercises.get('repdb-push-up')
     expect(pushUp).toBeDefined()
     await testDb.exercises.put({
       ...pushUp!,
@@ -55,7 +55,7 @@ describe('GymGuideDB (Dexie.js Local-First Foundation)', () => {
     const countAfter = await seedExercisesIfNeeded(testDb)
     expect(countAfter).toBe(CURATED_EXERCISES.length + 1)
 
-    const customPushUp = await testDb.exercises.get('push-up')
+    const customPushUp = await testDb.exercises.get('repdb-push-up')
     expect(customPushUp?.name).toBe('My Custom Push-Up')
     expect(customPushUp?.isCustom).toBe(true)
   })

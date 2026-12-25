@@ -54,7 +54,7 @@ describe('Phase 5: Offline Workout Execution & Atomic Completion', () => {
           id: 'day-1',
           name: 'Day A',
           exercises: [
-            { id: 'pe-1', exerciseId: 'push-up', targetSets: 3, targetReps: '10', restSeconds: 90 },
+            { id: 'pe-1', exerciseId: 'repdb-push-up', targetSets: 3, targetReps: '10', restSeconds: 90 },
           ],
         },
         { id: 'day-empty', name: 'Empty Day', exercises: [] },
@@ -98,7 +98,7 @@ describe('Phase 5: Offline Workout Execution & Atomic Completion', () => {
           id: 'day-1',
           name: 'Day A',
           exercises: [
-            { id: 'pe-1', exerciseId: 'goblet-squat', targetSets: 2, targetReps: '12', restSeconds: 90 },
+            { id: 'pe-1', exerciseId: 'repdb-goblet-squat', targetSets: 2, targetReps: '12', restSeconds: 90 },
           ],
         },
       ],
@@ -141,7 +141,7 @@ describe('Phase 5: Offline Workout Execution & Atomic Completion', () => {
           id: 'day-1',
           name: 'Day A',
           exercises: [
-            { id: 'pe-1', exerciseId: 'push-up', targetSets: 2, targetReps: '10', restSeconds: 60 },
+            { id: 'pe-1', exerciseId: 'repdb-push-up', targetSets: 2, targetReps: '10', restSeconds: 60 },
           ],
         },
       ],
@@ -171,7 +171,7 @@ describe('Phase 5: Offline Workout Execution & Atomic Completion', () => {
           id: 'day-1',
           name: 'Day A',
           exercises: [
-            { id: 'pe-1', exerciseId: 'push-up', targetSets: 2, targetReps: '10', restSeconds: 60 },
+            { id: 'pe-1', exerciseId: 'repdb-push-up', targetSets: 2, targetReps: '10', restSeconds: 60 },
           ],
         },
         {
@@ -215,7 +215,7 @@ describe('Phase 5: Offline Workout Execution & Atomic Completion', () => {
           id: 'day-1',
           name: 'Day A',
           exercises: [
-            { id: 'pe-1', exerciseId: 'goblet-squat', targetSets: 1, targetReps: '10', restSeconds: 60 },
+            { id: 'pe-1', exerciseId: 'repdb-goblet-squat', targetSets: 1, targetReps: '10', restSeconds: 60 },
           ],
         },
       ],
@@ -254,14 +254,14 @@ describe('Phase 5: Offline Workout Execution & Atomic Completion', () => {
           id: 'day-1',
           name: 'Day 1',
           exercises: [
-            { id: 'pe-1', exerciseId: 'push-up', targetSets: 2, targetReps: '10', restSeconds: 60 },
+            { id: 'pe-1', exerciseId: 'repdb-push-up', targetSets: 2, targetReps: '10', restSeconds: 60 },
           ],
         },
         {
           id: 'day-2',
           name: 'Day 2',
           exercises: [
-            { id: 'pe-2', exerciseId: 'goblet-squat', targetSets: 2, targetReps: '10', restSeconds: 60 },
+            { id: 'pe-2', exerciseId: 'repdb-goblet-squat', targetSets: 2, targetReps: '10', restSeconds: 60 },
           ],
         },
       ],

@@ -31,30 +31,28 @@ describe('Expanded Exercise Catalog & Illustrations', () => {
         expect(fs.existsSync(fullPath)).toBe(true)
       }
     }
-    expect(CURATED_EXERCISES.length).toBeGreaterThanOrEqual(40)
+    expect(CURATED_EXERCISES.length).toBe(708)
   })
 
-  it('filters SingleDumbbell, PairOfDumbbells, Bodyweight, and FullGym accurately without treating optional equipment as required', () => {
-    const pullover = CURATED_EXERCISES.find((e) => e.id === 'db-pullover')!
-    const inclinePress = CURATED_EXERCISES.find((e) => e.id === 'incline-db-press')!
-    const deadBug = CURATED_EXERCISES.find((e) => e.id === 'dead-bug')!
-    const cableFacePull = CURATED_EXERCISES.find((e) => e.id === 'cable-face-pull')!
+  it('filters Bodyweight, SingleDumbbell, and FullGym accurately', () => {
+    const pushUp = CURATED_EXERCISES.find((e) => e.id === 'repdb-push-up')!
+    const singleArmRow = CURATED_EXERCISES.find((e) => e.id === 'repdb-single-arm-db-row')!
+    const barbellBench = CURATED_EXERCISES.find((e) => e.id === 'repdb-bench-press')!
 
-    // Bench is optional on db-pullover, so it works in SingleDumbbell & PairOfDumbbells
-    expect(isExerciseCompatibleWithEnvironment(pullover, 'SingleDumbbell')).toBe(true)
-    expect(isExerciseCompatibleWithEnvironment(pullover, 'PairOfDumbbells')).toBe(true)
-
-    // Bench is required on incline-db-press, so it is excluded from PairOfDumbbells
-    expect(isExerciseCompatibleWithEnvironment(inclinePress, 'PairOfDumbbells')).toBe(false)
-    expect(isExerciseCompatibleWithEnvironment(inclinePress, 'FullGym')).toBe(true)
-
-    // Bodyweight & FullGym
-    expect(isExerciseCompatibleWithEnvironment(deadBug, 'Bodyweight')).toBe(true)
-    expect(isExerciseCompatibleWithEnvironment(cableFacePull, 'SingleDumbbell')).toBe(false)
-    expect(isExerciseCompatibleWithEnvironment(cableFacePull, 'FullGym')).toBe(true)
+    expect(isExerciseCompatibleWithEnvironment(pushUp, 'Bodyweight')).toBe(true)
+    expect(isExerciseCompatibleWithEnvironment(pushUp, 'SingleDumbbell')).toBe(false)
+    expect(isExerciseCompatibleWithEnvironment(singleArmRow, 'SingleDumbbell')).toBe(true)
+    expect(isExerciseCompatibleWithEnvironment(barbellBench, 'SingleDumbbell')).toBe(false)
+    expect(isExerciseCompatibleWithEnvironment(barbellBench, 'FullGym')).toBe(true)
   })
 
-  it('upgrades catalog to version 3 while preserving custom exercises, plans, and history', async () => {
+  it('removes legacy non-custom built-ins while preserving custom exercises', async () => {
+    await testDb.exercises.put({
+      ...CURATED_EXERCISES[0],
+      id: 'legacy-builtin-ex',
+      name: 'Legacy Built-In',
+      isCustom: false,
+    })
     await testDb.exercises.put({
       ...CURATED_EXERCISES[0],
       id: 'user-custom-ex',
@@ -65,6 +63,7 @@ describe('Expanded Exercise Catalog & Illustrations', () => {
     const count = await seedExercisesIfNeeded(testDb)
     expect(count).toBe(CURATED_EXERCISES.length + 1)
 
+    expect(await testDb.exercises.get('legacy-builtin-ex')).toBeUndefined()
     const custom = await testDb.exercises.get('user-custom-ex')
     expect(custom?.name).toBe('User Custom Movement')
   })

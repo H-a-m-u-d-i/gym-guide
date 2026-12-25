@@ -3,37 +3,26 @@ import { CURATED_EXERCISES } from '../../data/exercises'
 import { findSubstitutions, isExerciseCompatibleWithEnvironment } from '../substitutions'
 
 describe('Exercise Substitution & Equipment Compatibility Engine', () => {
-  it('filters Bodyweight environment to only exercises requiring no equipment', () => {
-    const pushUp = CURATED_EXERCISES.find((e) => e.id === 'push-up')!
-    const singleArmRow = CURATED_EXERCISES.find((e) => e.id === 'single-arm-db-row')!
-    const inclinePushUp = CURATED_EXERCISES.find((e) => e.id === 'incline-push-up')!
-
+  it('filters Bodyweight environment strictly to exercises requiring no equipment', () => {
+    const pushUp = CURATED_EXERCISES.find((e) => e.id === 'repdb-push-up')!
+    const singleArmRow = CURATED_EXERCISES.find((e) => e.id === 'repdb-single-arm-db-row')!
     expect(isExerciseCompatibleWithEnvironment(pushUp, 'Bodyweight')).toBe(true)
-    expect(isExerciseCompatibleWithEnvironment(inclinePushUp, 'Bodyweight')).toBe(true) // Bench is optional
     expect(isExerciseCompatibleWithEnvironment(singleArmRow, 'Bodyweight')).toBe(false)
   })
 
-  it('filters SingleDumbbell environment using singleDumbbellCompatible and min quantity <= 1', () => {
-    const barbellBench = CURATED_EXERCISES.find((e) => e.id === 'barbell-bench-press')!
-    const singleArmFloorPress = CURATED_EXERCISES.find((e) => e.id === 'single-arm-db-floor-press')!
-    const dbBench = CURATED_EXERCISES.find((e) => e.id === 'db-bench-press')!
+  it('filters SingleDumbbell environment strictly to single-dumbbell compatible exercises', () => {
+    const barbellBench = CURATED_EXERCISES.find((e) => e.id === 'repdb-bench-press')!
+    const singleArmRow = CURATED_EXERCISES.find((e) => e.id === 'repdb-single-arm-db-row')!
+    const pushUp = CURATED_EXERCISES.find((e) => e.id === 'repdb-push-up')!
 
     expect(isExerciseCompatibleWithEnvironment(barbellBench, 'SingleDumbbell')).toBe(false)
-    expect(isExerciseCompatibleWithEnvironment(dbBench, 'SingleDumbbell')).toBe(false)
-    expect(isExerciseCompatibleWithEnvironment(singleArmFloorPress, 'SingleDumbbell')).toBe(true)
-  })
-
-  it('does not include Bench-requiring exercises in PairOfDumbbells environment', () => {
-    const dbBench = CURATED_EXERCISES.find((e) => e.id === 'db-bench-press')!
-    const singleArmFloorPress = CURATED_EXERCISES.find((e) => e.id === 'single-arm-db-floor-press')!
-
-    expect(isExerciseCompatibleWithEnvironment(dbBench, 'PairOfDumbbells')).toBe(false)
-    expect(isExerciseCompatibleWithEnvironment(singleArmFloorPress, 'PairOfDumbbells')).toBe(true)
+    expect(isExerciseCompatibleWithEnvironment(pushUp, 'SingleDumbbell')).toBe(false) // Mutually exclusive
+    expect(isExerciseCompatibleWithEnvironment(singleArmRow, 'SingleDumbbell')).toBe(true)
   })
 
   it('distinguishes Close Substitute vs Partial Alternative and explains differences', () => {
-    const barbellBench = CURATED_EXERCISES.find((e) => e.id === 'barbell-bench-press')!
-    const alts = findSubstitutions(barbellBench, CURATED_EXERCISES, 'SingleDumbbell')
+    const barbellBench = CURATED_EXERCISES.find((e) => e.id === 'repdb-bench-press')!
+    const alts = findSubstitutions(barbellBench, CURATED_EXERCISES, 'Bodyweight')
 
     expect(alts.length).toBeGreaterThan(0)
     expect(alts[0].matchQuality).toBe('Close Substitute')

@@ -8,7 +8,7 @@ import type {
 import type { UserProfile, WorkoutDay, WorkoutPlan } from '../types/planner'
 import { CURATED_EXERCISES } from '../data/exercises'
 
-export const CATALOG_VERSION = 4
+export const CATALOG_VERSION = 5
 
 export interface AuthOwnerMeta {
   key: 'authOwner'
@@ -167,12 +167,21 @@ export async function setActiveWorkoutPlan(
 }
 
 /**
- * Safely upserts built-in exercises without overwriting user-created or
- * user-customized records (where `isCustom === true`).
+ * Safely upserts built-in RepDB exercises and removes deprecated non-custom
+ * built-in records without overwriting user-created or user-customized records
+ * (where `isCustom === true`), plans, active sessions, or workout history.
  */
 export async function seedExercisesIfNeeded(database: GymGuideDB = db): Promise<number> {
   const existing = await database.exercises.toArray()
   const existingMap = new Map(existing.map((ex) => [ex.id, ex]))
+  const validIds = new Set(CURATED_EXERCISES.map((ex) => ex.id))
+
+  const toDelete: string[] = []
+  for (const current of existing) {
+    if (!current.isCustom && !validIds.has(current.id)) {
+      toDelete.push(current.id)
+    }
+  }
 
   const toUpsert: Exercise[] = []
   for (const builtIn of CURATED_EXERCISES) {
@@ -184,8 +193,11 @@ export async function seedExercisesIfNeeded(database: GymGuideDB = db): Promise<
     }
   }
 
-  if (toUpsert.length > 0) {
-    await database.exercises.bulkPut(toUpsert)
+  if (toDelete.length > 0 || toUpsert.length > 0) {
+    await database.transaction('rw', database.exercises, async () => {
+      if (toDelete.length > 0) await database.exercises.bulkDelete(toDelete)
+      if (toUpsert.length > 0) await database.exercises.bulkPut(toUpsert)
+    })
   }
 
   return database.exercises.count()

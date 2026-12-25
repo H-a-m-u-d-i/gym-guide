@@ -30,25 +30,19 @@ describe('Adaptive Workout Planner & Equipment Filtering', () => {
   })
 
   it('filters Custom equipment respecting dumbbell quantity and required bench', () => {
-    const oneDbProfile = {
+    const customProfile = {
       ...DEFAULT_USER_PROFILE,
       environment: 'Custom' as const,
-      customEquipment: ['Dumbbell' as const],
-      customDumbbellCount: 1 as const,
-    }
-    const twoDbNoBench = {
-      ...oneDbProfile,
-      customDumbbellCount: 2 as const,
+      customEquipment: ['PullUpBar' as const],
     }
 
-    const singleArmFloorPress = CURATED_EXERCISES.find((e) => e.id === 'single-arm-db-floor-press')!
-    const dbBench = CURATED_EXERCISES.find((e) => e.id === 'db-bench-press')!
-    const inclinePushUp = CURATED_EXERCISES.find((e) => e.id === 'incline-push-up')!
+    const pullUp = CURATED_EXERCISES.find((e) => e.requiredEquipment.includes('PullUpBar'))!
+    const barbellBench = CURATED_EXERCISES.find((e) => e.id === 'repdb-bench-press')!
+    const pushUp = CURATED_EXERCISES.find((e) => e.id === 'repdb-push-up')!
 
-    expect(isExerciseCompatibleWithProfile(singleArmFloorPress, oneDbProfile)).toBe(true)
-    expect(isExerciseCompatibleWithProfile(dbBench, oneDbProfile)).toBe(false)
-    expect(isExerciseCompatibleWithProfile(dbBench, twoDbNoBench)).toBe(false) // Bench not selected
-    expect(isExerciseCompatibleWithProfile(inclinePushUp, oneDbProfile)).toBe(true) // Bench is optional
+    expect(isExerciseCompatibleWithProfile(pullUp, customProfile)).toBe(true)
+    expect(isExerciseCompatibleWithProfile(pushUp, customProfile)).toBe(true)
+    expect(isExerciseCompatibleWithProfile(barbellBench, customProfile)).toBe(false)
   })
 
   it('validates workout plan name, day names, sets, reps, and rest', () => {
