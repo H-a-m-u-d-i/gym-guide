@@ -94,6 +94,14 @@ export interface Exercise {
     overloadMethod: 'double_progression' | 'reps_only' | 'time'
   }
   illustrationPath?: string
+  images?: {
+    start?: string
+    peak?: string
+    main?: string
+  }
+  source?: 'builtin' | 'repdb'
+  repdbCategory?: string
+  formTips?: string[]
   youtubeDemo?: {
     videoId: string
     url: string

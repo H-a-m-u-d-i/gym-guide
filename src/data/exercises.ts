@@ -1,7 +1,12 @@
 import type { Exercise } from '../types/exercise'
 import { EXTRA_EXERCISES } from './exercisesExtra'
+import repdbRaw from './repdbExercises.json'
 
-export const CURATED_EXERCISES: Exercise[] = [
+function normalizeExName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '')
+}
+
+const BASE_EXERCISES: Exercise[] = [
   {
     id: 'push-up',
     name: 'Push-Up',
@@ -811,3 +816,29 @@ export const CURATED_EXERCISES: Exercise[] = [
   },
   ...EXTRA_EXERCISES,
 ]
+
+const repdbList = repdbRaw as (Exercise & { normalizedName?: string })[]
+const repdbByName = new Map(
+  repdbList.map((e) => [e.normalizedName ?? normalizeExName(e.name), e])
+)
+const matchedRepdbIds = new Set<string>()
+
+const ENRICHED_BASE: Exercise[] = BASE_EXERCISES.map((ex) => {
+  const match = repdbByName.get(normalizeExName(ex.name))
+  if (match) {
+    matchedRepdbIds.add(match.id)
+    return {
+      ...ex,
+      images: match.images,
+      formTips: match.formTips,
+      repdbCategory: match.repdbCategory,
+    }
+  }
+  return ex
+})
+
+const NEW_REPDB_EXERCISES: Exercise[] = repdbList
+  .filter((e) => !matchedRepdbIds.has(e.id))
+  .map(({ normalizedName: _n, ...rest }) => rest)
+
+export const CURATED_EXERCISES: Exercise[] = [...ENRICHED_BASE, ...NEW_REPDB_EXERCISES]

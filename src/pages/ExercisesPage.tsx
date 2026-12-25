@@ -258,9 +258,16 @@ export function ExercisesPage() {
                     className="text-left rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 hover:border-emerald-500/50 transition-colors cursor-pointer flex items-center gap-3.5"
                   >
                     <img
-                      src={primaryCat.imagePath}
+                      src={
+                        ex.images?.start ||
+                        ex.images?.main ||
+                        ex.images?.peak ||
+                        primaryCat.imagePath
+                      }
                       alt={ex.name}
-                      className="w-16 h-16 rounded-xl object-cover bg-slate-950 shrink-0"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-16 h-16 rounded-xl object-contain bg-white border border-slate-200 dark:border-slate-700 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <h2 className="font-semibold text-sm leading-snug truncate">{ex.name}</h2>

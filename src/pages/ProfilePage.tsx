@@ -535,6 +535,19 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
+
+      {/* Attribution */}
+      <footer className="text-center text-xs text-slate-500 dark:text-slate-400 pb-2">
+        Exercise data by{' '}
+        <a
+          href="https://repdb.co"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+        >
+          RepDB (repdb.co)
+        </a>
+      </footer>
     </div>
   )
 }

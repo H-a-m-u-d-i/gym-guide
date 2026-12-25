@@ -8,7 +8,7 @@ import type {
 import type { UserProfile, WorkoutDay, WorkoutPlan } from '../types/planner'
 import { CURATED_EXERCISES } from '../data/exercises'
 
-export const CATALOG_VERSION = 3
+export const CATALOG_VERSION = 4
 
 export interface AuthOwnerMeta {
   key: 'authOwner'
