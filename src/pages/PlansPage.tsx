@@ -14,12 +14,13 @@ import {
   DEFAULT_USER_PROFILE,
   deleteWorkoutPlan,
   getUserProfile,
+  getWorkoutHistory,
   getWorkoutPlans,
   saveWorkoutPlan,
   seedExercisesIfNeeded,
   setActiveWorkoutPlan,
 } from '../db/database'
-import type { Exercise } from '../types/exercise'
+import type { CompletedSessionRecord, Exercise } from '../types/exercise'
 import type { SplitType, UserProfile, WorkoutPlan } from '../types/planner'
 import {
   createDefaultDaysForSplit,
@@ -27,15 +28,19 @@ import {
   validateWorkoutPlan,
 } from '../utils/planner'
 import { ExercisePickerModal } from '../components/ExercisePickerModal'
+import { PersonalizedPlanCard } from '../components/PersonalizedPlanCard'
+import { PersonalizedPlanModal } from '../components/PersonalizedPlanModal'
 
 const SPLIT_TYPES: SplitType[] = ['Full Body', 'Upper / Lower', 'Push / Pull / Legs', 'Custom']
 
 export function PlansPage() {
   const [plans, setPlans] = useState<WorkoutPlan[]>([])
   const [exercises, setExercises] = useState<Exercise[]>([])
+  const [history, setHistory] = useState<CompletedSessionRecord[]>([])
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_USER_PROFILE)
   const [editingPlan, setEditingPlan] = useState<WorkoutPlan | null>(null)
   const [pickerDayId, setPickerDayId] = useState<string | null>(null)
+  const [showPersonalizedModal, setShowPersonalizedModal] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -45,14 +50,16 @@ export function PlansPage() {
     setError(null)
     try {
       await seedExercisesIfNeeded()
-      const [loadedPlans, loadedExercises, loadedProfile] = await Promise.all([
+      const [loadedPlans, loadedExercises, loadedProfile, loadedHistory] = await Promise.all([
         getWorkoutPlans(),
         db.exercises.toArray(),
         getUserProfile(),
+        getWorkoutHistory(),
       ])
       setPlans(loadedPlans)
       setExercises(loadedExercises)
       setProfile(loadedProfile)
+      setHistory(loadedHistory)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load workout plans.')
     } finally {
@@ -486,6 +493,12 @@ export function PlansPage() {
         </button>
       </div>
 
+      {/* Personalized Plan Entry Card */}
+      <PersonalizedPlanCard
+        profile={profile}
+        onBuildPlan={() => setShowPersonalizedModal(true)}
+      />
+
       {/* Adaptive Recommendation Banner */}
       <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 flex gap-3">
         <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -574,6 +587,19 @@ export function PlansPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {showPersonalizedModal && (
+        <PersonalizedPlanModal
+          profile={profile}
+          exercises={exercises}
+          history={history}
+          hasExistingActivePlan={plans.some((p) => p.isActive)}
+          onClose={() => setShowPersonalizedModal(false)}
+          onSaved={() => {
+            loadData()
+          }}
+        />
       )}
     </div>
   )

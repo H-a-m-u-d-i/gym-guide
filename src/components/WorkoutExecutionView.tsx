@@ -8,10 +8,12 @@ import {
   AlertTriangle,
   Info,
   CheckCircle2,
+  Trash2,
 } from 'lucide-react'
 import {
   completeWorkoutSession,
   db,
+  discardActiveSession,
   saveActiveSession,
 } from '../db/database'
 import type {
@@ -21,6 +23,7 @@ import type {
   RestTimerState,
 } from '../types/exercise'
 import { RestTimerBar } from './RestTimerBar'
+import { ExercisePoseViewer } from './ExercisePoseViewer'
 import { SerialSaveQueue, type QueueSaveStatus } from '../utils/saveQueue'
 
 interface WorkoutExecutionViewProps {
@@ -64,6 +67,25 @@ export function WorkoutExecutionView({ initialSession, onExit }: WorkoutExecutio
       .catch(() => {})
   }, [])
 
+  // Request Screen Wake Lock during active workout (graceful fallback if unsupported)
+  useEffect(() => {
+    let lock: { release?: () => Promise<void> } | null = null
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> }
+    }
+    if (nav.wakeLock?.request) {
+      nav.wakeLock
+        .request('screen')
+        .then((wl) => {
+          lock = wl
+        })
+        .catch(() => {})
+    }
+    return () => {
+      lock?.release?.().catch(() => {})
+    }
+  }, [])
+
   const enqueueSave = useCallback((nextSession: ActiveSessionRecord) => {
     if (isCompletingRef.current) return
     latestSessionRef.current = nextSession
@@ -95,8 +117,35 @@ export function WorkoutExecutionView({ initialSession, onExit }: WorkoutExecutio
         sets: ex.sets.map((s, sIdx) => (sIdx === setIndex ? { ...s, ...patch } : s)),
       }
     })
-    enqueueSave({ ...current, exercises: nextExercises })
+    let nextTimer = current.restTimer
+    // Auto-start rest timer when a set is marked complete
+    if (patch.isCompleted === true) {
+      const restSec = current.exercises[idx]?.restSeconds ?? 90
+      nextTimer = {
+        status: 'running',
+        defaultSeconds: restSec,
+        remainingSeconds: restSec,
+        endTimestamp: Date.now() + restSec * 1000,
+      }
+    }
+    enqueueSave({ ...current, exercises: nextExercises, restTimer: nextTimer })
   }
+
+  const handleQuitAndDiscard = async () => {
+    if (isCompletingRef.current) return
+    const confirmed = window.confirm(
+      'Discard this unfinished workout? Completed workout history and your plan will not be affected.'
+    )
+    if (!confirmed) return
+    await discardActiveSession(latestSessionRef.current.id)
+    onExit()
+  }
+
+  const handleRestComplete = useCallback(() => {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([200, 100, 200])
+    }
+  }, [])
 
   const handleNavigateExercise = (nextIdx: number) => {
     const current = latestSessionRef.current
@@ -252,7 +301,15 @@ export function WorkoutExecutionView({ initialSession, onExit }: WorkoutExecutio
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={handleQuitAndDiscard}
+            disabled={isCompleting}
+            aria-label="Quit and discard workout"
+            className="inline-flex items-center justify-center p-1.5 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 disabled:opacity-50 cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
           <button
             onClick={handlePauseAndExit}
             disabled={isCompleting}
@@ -287,8 +344,19 @@ export function WorkoutExecutionView({ initialSession, onExit }: WorkoutExecutio
         </div>
       )}
 
+      {/* Overall Session Progress Bar */}
+      <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+        <div
+          className="h-full bg-emerald-500 transition-all"
+          style={{
+            width: `${Math.round(((currentIdx + 1) / Math.max(1, session.exercises.length)) * 100)}%`,
+          }}
+        />
+      </div>
+
       {/* Current Exercise Card */}
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+        {detail && <ExercisePoseViewer exercise={detail} />}
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-lg font-bold leading-snug">
@@ -393,7 +461,23 @@ export function WorkoutExecutionView({ initialSession, onExit }: WorkoutExecutio
       </div>
 
       {/* Rest Timer */}
-      <RestTimerBar timer={defaultTimer} disabled={isCompleting} onTimerChange={handleTimerChange} />
+      <RestTimerBar
+        timer={defaultTimer}
+        disabled={isCompleting}
+        onTimerChange={handleTimerChange}
+        onTimerComplete={handleRestComplete}
+      />
+
+      {/* Next Exercise Preview */}
+      {currentIdx < session.exercises.length - 1 && (
+        <div className="rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 flex items-center justify-between text-xs">
+          <span className="text-slate-500 dark:text-slate-400">Up next:</span>
+          <span className="font-semibold">
+            {session.exercises[currentIdx + 1].exerciseName ??
+              session.exercises[currentIdx + 1].exerciseId}
+          </span>
+        </div>
+      )}
 
       {/* Exercise Navigation */}
       <div className="flex items-center justify-between gap-3">

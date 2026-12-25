@@ -35,6 +35,10 @@ interface HomePageProps {
 
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
+function getCurrentWeekdayIndex(): number {
+  return (new Date().getDay() + 6) % 7
+}
+
 export function HomePage({ onNavigate, onStartOrResumeWorkout }: HomePageProps) {
   const [activePlan, setActivePlan] = useState<WorkoutPlan | null>(null)
   const [recoverable, setRecoverable] = useState<ActiveSessionRecord | null>(null)
@@ -248,19 +252,27 @@ export function HomePage({ onNavigate, onStartOrResumeWorkout }: HomePageProps) 
           <span className="text-xs text-slate-500 dark:text-slate-400">Preview</span>
         </div>
         <div className="grid grid-cols-7 gap-2">
-          {WEEK_DAYS.map((day, idx) => (
-            <div
-              key={day}
-              className={`flex flex-col items-center py-2.5 rounded-xl border text-xs font-medium ${
-                idx === 0
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <span>{day}</span>
-              <span className="mt-1 w-1.5 h-1.5 rounded-full bg-current opacity-40" />
-            </div>
-          ))}
+          {WEEK_DAYS.map((day, idx) => {
+            const isToday = idx === getCurrentWeekdayIndex()
+            return (
+              <div
+                key={day}
+                aria-current={isToday ? 'date' : undefined}
+                className={`flex flex-col items-center py-2.5 rounded-xl border text-xs font-medium ${
+                  isToday
+                    ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold'
+                    : 'border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <span>{day}</span>
+                <span
+                  className={`mt-1 w-1.5 h-1.5 rounded-full bg-current ${
+                    isToday ? 'opacity-100' : 'opacity-40'
+                  }`}
+                />
+              </div>
+            )
+          })}
         </div>
       </section>
 
